@@ -17,6 +17,8 @@
 # (host nginx vhost, tailnet only, see renatobardi/lab#286) can proxy to the gateway. Host Docker containers
 # share that source IP, but the host forward rule (lab ADR 0006, table oute_isolation) drops their traffic
 # towards lxdbr0, so they cannot use this exception. Postgres ports stay closed to the host.
+# Uptime Kuma (MONITOR_IP) may open a TCP connection to :8000 only: the per-LXC port monitor generated from
+# the catalog (oute-infra-ops) checks the gateway from that LXC. The accept comes first and matches nothing else.
 # Studio/psql from the Mac also work via ops/admin_tunnel.sh.
 # Secrets: generated inside the LXC (.env, 600), shown ONCE at the end; save them in the vault.
 
@@ -34,6 +36,7 @@ NEG_LXC="${NEG_LXC:-vaultwarden}"             # must NOT reach (not on the list)
 DB_PORTS="5432, 5433, 6543"                   # pooler session, direct pg, pooler transaction
 GW_PORT=8000                                  # API gateway (Studio at /)
 HOST_GW_IP="${HOST_GW_IP:-10.173.117.1}"      # lxdbr0 address of the host (nginx, host Docker masquerade)
+MONITOR_IP="${MONITOR_IP:-10.173.117.31}"     # LXC uptime-kuma: its per-LXC port monitor opens TCP to ${GW_PORT} only
 TEST_PORT=5433
 REMOTE_DIR=/opt/oute-supabase-db
 BACKUP_DIR=/var/backups/oute-supabase-db         # holds a copy of .env for the lab backup
@@ -111,7 +114,7 @@ mkdir -p ${REMOTE_DIR}
 docker --version
 EOS
 
-echo ">> Firewall in the LXC (nft): only ${CLIENTS} -> ${DB_PORTS}, ${GW_PORT} (+ host ${HOST_GW_IP} on ${GW_PORT})"
+echo ">> Firewall in the LXC (nft): only ${CLIENTS} -> ${DB_PORTS}, ${GW_PORT} (+ host ${HOST_GW_IP} and Uptime Kuma ${MONITOR_IP} on ${GW_PORT})"
 CLIENTS_CSV="$(echo "${CLIENTS}" | sed 's/ /, /g')"
 x <<EOS
 set -euo pipefail
@@ -127,6 +130,7 @@ delete table inet oute_pgdb
 table inet oute_pgdb {
   chain pgdb_forward {
     type filter hook forward priority -10; policy accept;
+    iifname "eth0" tcp dport ${GW_PORT} ip saddr ${MONITOR_IP} accept
     iifname "eth0" tcp dport { ${DB_PORTS} } ip saddr != { ${CLIENTS_CSV} } counter drop
     iifname "eth0" tcp dport ${GW_PORT} ip saddr != { ${CLIENTS_CSV}, ${HOST_GW_IP} } counter drop
   }

@@ -54,6 +54,7 @@ Same finding as oute-surreal-db: host Docker containers reach LXC IPs; LXD ACL i
 - **Exception:** the host (`10.173.117.1`) may reach `8000` only, so the host nginx can publish Studio. Postgres ports stay closed to it.
   Host Docker containers share that source IP, but the **host forward rule** (renatobardi/lab ADR 0006, `table inet oute_isolation`,
   applied 2026-10-19) drops their traffic towards `lxdbr0`, so they cannot use the exception. The host's own processes (nginx) are unaffected.
+- **Exception:** Uptime Kuma (`10.173.117.31`) may open a TCP connection to `8000` only: the per-LXC port monitor that oute-infra-ops generates from the catalog checks the gateway from that LXC. An `accept` rule ahead of the drops matches that one source and port.
 - `provision_lxc.sh` tests on every run: clients reach 5433; vaultwarden is blocked on 5433 and 8000; host Docker networks are blocked on 5433 and 8000;
   the host reaches the gateway; exit 2 if anything leaks.
 
