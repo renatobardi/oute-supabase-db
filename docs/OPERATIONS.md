@@ -4,6 +4,8 @@ Prereqs: `ssh oute-server` without password; `lxc` without sudo. `ops/*` run on 
 **committed** `docker/` of HEAD (`git archive`): commit first.
 Shorthand: `L="ssh oute-server lxc exec oute-supabase-db --"`.
 
+> Agents: read `ops/AGENTS.md` first; the estate-wide production rules are in `oute-infra-ops/docs/agents/operations.md`.
+
 > Trap: `lxc exec` eats stdin. In scripts use `</dev/null` on `lxc exec` calls that need no input.
 
 ## 1. Provision / update
