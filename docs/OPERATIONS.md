@@ -43,6 +43,10 @@ otherwise the connection times out and the nft drop counter rises.
 2. `ssh oute-server 'lxc exec oute-supabase-db -- bash -c "cd /opt/oute-supabase-db/docker && ./utils/init-projects.sh"' </dev/null`
    (creates only what is missing; new passwords printed once).
 
+### TLS on the direct port
+
+`./ops/enable_tls.sh`, from the Mac, turns on TLS in Postgres (direct port, 5433) without a restart, and takes the `net` schema (`pg_net`) away from the app roles. Expect `TLS ON`; on `STOP` or `NOT ENABLED` nothing changed. Clients that do not ask for TLS keep working. An app asks for it with `sslmode=require` in its URL. The certificate is self-signed and valid for 10 years: it encrypts, and does not prove who the server is.
+
 ## 7. Credentials
 Rotate a project: same command with `--rotate <project>`; update the app and the vault. This rotates **both** `app_<schema>` and
 `ro_<schema>` of that project; the new passwords are printed once.
